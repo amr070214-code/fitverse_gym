@@ -107,7 +107,7 @@ const Explorer={m:null,mode:'3d',c:null,
   mount(){if(this.mode==='3d'&&!this.c){try{if(!window.THREE)throw 0;this.c=build3D(m=>this.pick(m))}catch{this.mode='photo'}}
     const d3=this.mode==='3d';$('#body').dataset.mode=this.mode;
     $('#body').innerHTML=`<div class="vbar"><button data-ev="front">Front · أمام</button><button data-ev="back">Back · خلف</button><button data-ev="zin" aria-label="Zoom in">＋</button><button data-ev="zout" aria-label="Zoom out">－</button><button data-ev="mode">${d3?'📷 Photo · صورة':'🧊 3D'}</button></div><div id="stage" class="stage"></div>`;
-    $('#hint').textContent=d3?'اسحب لتدوير الجسم، والعجلة للتكبير، واضغط على العضلة · Drag to rotate, scroll to zoom, tap a muscle':'اضغط على العضلة في الصورة · Tap a muscle';
+    $('#hint').textContent=d3?'اسحب لتدوير الجسم واضغط على العضلة · Drag to rotate, tap a muscle':'اضغط على العضلة في الصورة · Tap a muscle';
     if(d3){$('#stage').append(this.c.canvas);this.c.select(this.m)}else drawBody()},
   pick(m,quiet){this.m=m;this.c?.select(m);if(this.mode==='photo')drawBody();const list=EX.filter(e=>e.muscle===m);
   $('#pickLabel').textContent=`${MUS[m][2]} ${MUS[m][0]} · ${MUS[m][1]}`;$('#picker').open=false;
@@ -138,7 +138,7 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
 /* init */
 const root=document.documentElement;root.dataset.theme=DB.get('fv_theme','dark');
 $('#themeBtn').onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';DB.set('fv_theme',root.dataset.theme)};
-$('#menuBtn').onclick=openSide;$('#scrim').onclick=closeSide;$('#backupBtn').onclick=()=>Backup.open();
+$('#moreBtn').onclick=openSide;$('#scrim').onclick=closeSide;$('#backupBtn').onclick=()=>Backup.open();
 $('#exlist').innerHTML=EX.map(e=>`<option value="${esc(e.en)}">${esc(e.ar)}</option>`).join('');
 Search.attach($('#q'),$('#qsug'),q=>{Search.f.q=q;renderLibrary()});
 Search.attach($('#hq'),$('#hsug'),(q,enter)=>{if(enter){Search.reset();Search.f.q=q;syncFilters();go('library')}});
