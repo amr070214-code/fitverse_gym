@@ -1,6 +1,6 @@
 /* app.js — التنقل، العرض، التفاصيل، المفضلة، مستكشف العضلات */
 const PAGES=['home','library','explorer','builder','programs','favorites','dashboard','nutrition'];
-const Favs={get:()=>DB.get(uk('favs'),[]),has(id){return this.get().includes(id)},toggle(id){let f=this.get();f=f.includes(id)?f.filter(x=>x!==id):[...f,id];DB.set(uk('favs'),f);return f.includes(id)}};
+const Favs={get:()=>Auth.current()?DB.get(uk('favs'),[]):[],has(id){return this.get().includes(id)},set(id,on){let f=this.get().filter(x=>x!==id);if(on)f=[...f,id];DB.set(uk('favs'),f);return on},toggle(id){return this.set(id,!this.has(id))}};
 const App={cur:'home'};
 function go(p,quiet){if(!PAGES.includes(p))p='home';
   App.cur=p;document.body.dataset.page=p;$$('.page').forEach(s=>s.hidden=s.id!=='p-'+p);$$('[data-go]').forEach(a=>a.classList.toggle('on',a.dataset.go===p));closeSide();
@@ -23,7 +23,8 @@ function renderHome(){
 const progCard=p=>`<article class="card glass"><h3>${p.n}</h3><p class="ar">${p.ar}</p><p class="mut">${p.desc}</p><p class="tags"><span>${LV[p.lvl][0]}</span><span>${p.days.length} days</span></p>
  <div class="bar"><button class="btn sm" data-prog="${p.id}">View · عرض</button><button class="btn sm ghost" data-saveprog="${p.id}">Save · حفظ</button></div></article>`;
 
-function renderFavs(){const L=Favs.get().map(id=>EX.find(e=>e.id===id)).filter(Boolean);
+function renderFavs(){if(!Auth.current()){$('#favGrid').innerHTML=`<div style="grid-column:1/-1">${Auth.gate(REASON.fav)}</div>`;return}
+  const L=Favs.get().map(id=>EX.find(e=>e.id===id)).filter(Boolean);
   $('#favGrid').innerHTML=L.length?L.map(card).join(''):`<div class="glass empty"><p>No favorites yet — tap ♥ on any exercise. · لسه مفيش مفضلة.</p><button class="btn sm" data-go="library">Browse exercises · استكشف</button></div>`}
 function updateFavUI(){const n=Favs.get().length;$('#favCount').textContent=n?` (${n})`:'';if(App.cur==='favorites')renderFavs()}
 function renderLibrary(){const g=$('#libGrid'),r=Search.run();$('#count').textContent=`${r.length} / ${EX.length} exercises`;
@@ -150,9 +151,10 @@ document.addEventListener('click',e=>{const t=e.target,c=s=>t.closest(s);
   if(b=c('[data-ev]')){const k=b.dataset.ev;if(k==='retry'){Explorer.started=false;return Explorer.mount()}if(k==='bones'){const on=Explorer.v?.bones();b.setAttribute('aria-pressed',String(!!on));return b.classList.toggle('off',!on)}return Explorer.v?.[k]?.()}
   if(b=c('[data-go]')){if(b.tagName==='A')e.preventDefault();return go(b.dataset.go)}
   if(b=c('[data-open]'))return openDetail(b.dataset.open,b.dataset.fromprog);
-  if(b=c('[data-fav]')){const on=Favs.toggle(b.dataset.fav);$$(`[data-fav="${b.dataset.fav}"]`).forEach(x=>x.classList.toggle('on',on));updateFavUI();return toast(on?'Saved to favorites · اتحفظ في المفضلة':'Removed · أزيل')}
-  if(b=c('[data-addw]')){const {P,p,d}=Workout.cur();d.items.push({en:b.dataset.addw,sets:3,reps:10,weight:0,rest:90});Workout.save(P);return toast(`Added to ${p.name} · ${d.name}`)}
-  if(b=c('[data-saveprog]'))return Workout.saveProgram(b.dataset.saveprog);
+  if(b=c('[data-auth]'))return Auth.open(b.dataset.auth);
+  if(b=c('[data-fav]')){const id=b.dataset.fav;return Auth.need('fav',fresh=>{const on=fresh?Favs.set(id,true):Favs.toggle(id);$$(`[data-fav="${id}"]`).forEach(x=>x.classList.toggle('on',on));updateFavUI();toast(on?'اتحفظ في المفضلة · Saved to favorites':'اتشال · Removed')})}
+  if(b=c('[data-addw]')){const en=b.dataset.addw;return Auth.need('workout',()=>{const {P,p,d}=Workout.cur();d.items.push({en,sets:3,reps:10,weight:0,rest:90});Workout.save(P);toast(`أضيف · Added to ${p.name} › ${d.name}`)})}
+  if(b=c('[data-saveprog]')){const id=b.dataset.saveprog;return Auth.need('workout',()=>Workout.saveProgram(id))}
   if(b=c('[data-prog]'))return showProgram(b.dataset.prog);
   if(b=c('[data-pick]'))return Explorer.pick(b.dataset.pick);
   if(b=c('[data-how]')){const r=b.closest('.xrow'),h=r.querySelector('.xhow');if(h.hidden){h.innerHTML=howHtml(byName(b.dataset.how));h.hidden=false;b.textContent='▲ Hide · إخفاء'}else{h.hidden=true;b.textContent='▶ How to · طريقة الأداء'}return}
@@ -165,7 +167,7 @@ document.addEventListener('keydown',e=>{
 /* init */
 const root=document.documentElement;root.dataset.theme=DB.get('fv_theme','dark');
 $('#themeBtn').onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';DB.set('fv_theme',root.dataset.theme)};
-$('#moreBtn').onclick=openSide;$('#scrim').onclick=closeSide;$('#backupBtn').onclick=()=>Backup.open();
+$('#moreBtn').onclick=openSide;$('#scrim').onclick=closeSide;$('#backupBtn').onclick=()=>Auth.need('backup',()=>Backup.open());
 $('#exlist').innerHTML=EX.map(e=>`<option value="${esc(e.en)}">${esc(e.ar)}</option>`).join('');
 Search.attach($('#q'),$('#qsug'),q=>{Search.f.q=q;renderLibrary()});
 Search.attach($('#hq'),$('#hsug'),(q,enter)=>{if(enter){Search.reset();Search.f.q=q;syncFilters();go('library')}});
@@ -174,7 +176,7 @@ $('#progGrid').innerHTML=PROGRAMS.map(progCard).join('');
 $('#foods').innerHTML=FOODS.map(f=>`<tr><td>${f[0]} · ${f[1]}</td><td>${f[2]}</td><td>${f[3]} g</td><td>${f[4]} g</td><td>${f[5]} g</td></tr>`).join('');
 $('#meals').innerHTML=MEALS.map(m=>`<div class="glass"><h4>${m[0]} · ${m[1]}</h4><p class="mut">${m[2]}</p></div>`).join('');
 $('#tips').innerHTML=TIPS.map(t=>`<li>${t}</li>`).join('');
-updateFavUI();Workout.init();syncFilters();
+Auth.init();updateFavUI();Workout.init();syncFilters();
 go(location.hash.slice(1)||'home',true);addEventListener('hashchange',()=>go(location.hash.slice(1)||'home'));
 
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.dataset&&'rm' in t.dataset)t.remove()},true);   // صورة مش موجودة: نخفيها ونفضل الإيموجي

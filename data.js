@@ -4,7 +4,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const norm=s=>(s||'').toLowerCase().replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[-']/g,' ').trim();
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const DB={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{if(!DB.warned){DB.warned=1;toast('Saving is blocked in this browser (private mode?) · الحفظ غير متاح في المتصفح ده','err')}}}};
-const uk=k=>`fv:guest:${k}`;   // الموقع بدون حسابات: كل بيانات الزائر محفوظة في متصفحه
+const uk=k=>`fv:${Auth.email()}:${k}`;   // كل حساب له مساحة بيانات منفصلة (لو مفيش حساب: guest)
 function toast(msg,type='ok'){const t=document.createElement('div');t.className='toast '+type;t.textContent=msg;$('#toasts').append(t);setTimeout(()=>t.remove(),3200)}
 
 const MUS={chest:['Chest','الصدر','🫁'],back:['Back','الظهر','🔙'],shoulders:['Shoulders','الكتف','🏋️'],biceps:['Biceps','البايسبس','💪'],triceps:['Triceps','الترايسبس','🦾'],forearms:['Forearms','الساعد','✊'],quads:['Quads','الفخذ الأمامي','🦵'],hamstrings:['Hamstrings','الفخذ الخلفي','🦵'],glutes:['Glutes','الجلوتس','🍑'],calves:['Calves','السمانة','🦶'],abs:['Abs','البطن','🧱'],cardio:['Cardio','الكارديو','🫀'],fullbody:['Full Body','الجسم بالكامل','⚡'],stretch:['Stretching','الإطالات','🧘']};

@@ -30,7 +30,8 @@ const Workout={st:{p:0,d:0},run:null,tick:null,
     if(it){it.time=Math.floor((+it.time||0)+(Date.now()-r.t0)/1000);it.done=true;this.save(P)}this.run=null;clearInterval(this.tick)},
   draw(){const {d}=this.cur();let tot=0;d.items.forEach((it,i)=>{const s=this.secs(it,i);tot+=s;const el=$(`[data-timer="${i}"]`);if(el)el.textContent=Timer.fmt(s)});const t=$('#totT');if(t)t.textContent=Timer.fmt(tot)},
   ctr:(f,label,sub,v,i)=>`<div class="c"><span>${label}<small>${sub}</small></span><div><button data-w="dec" data-f="${f}" data-i="${i}" aria-label="-">−</button><output>${esc(v)}</output><button data-w="inc" data-f="${f}" data-i="${i}" aria-label="+">+</button></div></div>`,
-  render(){const {P,p,d}=this.cur(),I=d.items,root=$('#builderRoot');
+  render(){const root=$('#builderRoot');if(!Auth.current()){root.innerHTML=Auth.gate(REASON.workout);return}
+    const {P,p,d}=this.cur(),I=d.items;
     root.innerHTML=`<div class="wk-top"><select id="wPlan" aria-label="Plan">${P.map((x,i)=>`<option value="${i}" ${i===this.st.p?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
       <details class="menu"><summary aria-label="Plan options">⋯</summary><div class="pop"><button data-w="newPlan">＋ New plan · جدول جديد</button><button data-w="renPlan">✎ Rename · تسمية</button><button data-w="delPlan">🗑 Delete · حذف</button></div></details></div>
       <div class="days">${p.days.map((x,i)=>`<button class="${i===this.st.d?'on':''}" data-w="day" data-i="${i}">${esc(x.name)}</button>`).join('')}<button class="plus" data-w="addDay">＋ Day</button>

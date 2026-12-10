@@ -171,3 +171,23 @@ dialog video,dialog iframe{width:100%;aspect-ratio:16/9;border:0;background:#000
 .ic-wrap figcaption b{font:800 clamp(28px,6vw,40px) var(--fh);letter-spacing:.06em;text-transform:uppercase;color:#fff}.ic-wrap figcaption small{color:#a9b3a1;font-size:13px;margin-top:4px}
 .ic-wrap:nth-child(2) figcaption b{color:var(--neon);text-shadow:0 0 26px color-mix(in srgb,var(--neon) 60%,transparent)}.landed figcaption{opacity:1;transform:none}
 .dpad .linkbtn{text-decoration:none;font-weight:600;text-align:start}
+/* ---- مقدمة: تثبيت مكان زرار الدخول — كل المحتوى (العنوان + الكروت + الزرار) بيتحجّم حسب ارتفاع الشاشة ويفضل في الوسط وكله ظاهر */
+#intro{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,3vh,26px);padding:56px 16px max(24px,env(safe-area-inset-bottom))}
+.ic-wrap{width:clamp(96px,min(44vw,290px,calc((100dvh - 440px)*.75)),290px)}
+#introGo{flex:none;min-width:min(300px,86vw);padding:16px 28px;font-size:16px;margin-top:2px}
+@media(max-height:560px){#intro{padding-top:46px;gap:10px}.itag small{display:none}.itag{font-size:22px;max-width:none}.ic-wrap{width:clamp(90px,min(30vw,290px,calc((100dvh - 245px)*.75)),290px)}.ic-wrap figcaption b{font-size:24px}#introGo{padding:12px 24px}}
+
+/* لوجو FITVERSE (الأيقونة جنب الاسم) */
+.logo{display:inline-flex;align-items:center;gap:9px}.mark{width:30px;height:30px;flex:none;border-radius:8px;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--neon) 35%,transparent))}.foot .mark{width:34px;height:34px}
+
+/* ---- تسجيل الدخول والحساب */
+#authBtn{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#authBtn.on{border-color:var(--neon);color:var(--neon)}
+#authDlg{width:min(440px,94vw)}#authBody{padding:34px 26px 26px;display:grid;gap:14px}#authBody h3{font:800 28px/1.1 var(--fh);text-transform:uppercase}
+#authBody form{display:grid;gap:12px}#authBody label{display:grid;gap:5px;font-size:13px;color:var(--mut)}#authBody hr{border:0;border-top:1px solid var(--line)}
+.tabs{display:flex;gap:6px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:4px}.tabs button{flex:1;font:600 14px var(--f);color:var(--mut);background:none;border:0;border-radius:11px;padding:10px;cursor:pointer}.tabs button.on{background:var(--grad);color:var(--neon-ink)}
+.reason{font-size:14px;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--neon) 9%,transparent);border:1px solid color-mix(in srgb,var(--neon) 30%,transparent)}
+.err{color:#ff6b6b;font-size:13px;min-height:18px}.btn.danger{color:#ff6b6b;border-color:rgba(255,107,107,.4)}.chk{display:flex!important;grid-auto-flow:column;align-items:center;gap:10px!important;color:var(--ink)!important;font-size:14px!important}.chk input{width:20px;height:20px;padding:0}
+.codebox{font:700 clamp(20px,5.4vw,26px)/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-align:center;padding:18px 10px;border-radius:16px;border:2px dashed var(--neon);background:color-mix(in srgb,var(--neon) 8%,transparent);color:var(--neon);user-select:all;word-break:break-all}
+.lost{border:1px solid var(--line);border-radius:14px;padding:12px 14px}.lost summary{cursor:pointer;font-size:14px}.lost p{margin:10px 0}.lost label{margin-bottom:10px}
+.gate{max-width:560px;margin:30px auto;text-align:center;display:grid;gap:10px;justify-items:center;padding:34px 24px}.gate-ic{font-size:44px}.gate h3{font:800 28px/1.1 var(--fh);text-transform:uppercase}.gate .bar{justify-content:center}
+@media(max-width:860px){#authBtn{max-width:120px;padding:9px 12px}}

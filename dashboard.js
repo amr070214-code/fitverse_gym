@@ -7,7 +7,8 @@ const Dash={logs:()=>DB.get(uk('logs'),[]),add(l){const L=this.logs();L.push(l);
   line(pts){if(pts.length<2)return '<p class="mut">Log this exercise 2+ times to see progress · سجّل التمرين مرتين على الأقل</p>';
     const mx=Math.max(...pts.map(p=>p[1]),1),mn=Math.min(...pts.map(p=>p[1]));const X=i=>10+i*(300/(pts.length-1)),Y=v=>110-((v-mn)/((mx-mn)||1))*90;
     return `<svg viewBox="0 0 320 140" class="chart line"><polyline points="${pts.map((p,i)=>X(i)+','+Y(p[1])).join(' ')}"/>${pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p[1])}" r="5"><title>${p[0]}: ${p[1]} kg</title></circle>`).join('')}</svg>`},
-  render(){const L=this.logs(),root=$('#dashRoot'),hrs=L.reduce((s,l)=>s+l.min,0)/60,vol=L.reduce((s,l)=>s+this.vol(l),0),st=this.streak(L);
+  render(){const root=$('#dashRoot');if(!Auth.current()){root.innerHTML=Auth.gate('سجّل دخولك عشان تتابع تقدمك · Sign in to track your progress');return}
+    const L=this.logs(),hrs=L.reduce((s,l)=>s+l.min,0)/60,vol=L.reduce((s,l)=>s+this.vol(l),0),st=this.streak(L);
     const wk=[...Array(8)].map((_,i)=>{const e=new Date();e.setDate(e.getDate()-(7-i)*7);const s=new Date(e);s.setDate(s.getDate()-7);return [s,e]});
     const wv=wk.map(([s,e])=>L.filter(l=>{const d=new Date(l.date);return d>s&&d<=e}).reduce((a,l)=>a+this.vol(l),0)),wl=wk.map(([,e])=>`${e.getDate()}/${e.getMonth()+1}`);
     const done=[...new Set(L.flatMap(l=>l.items.map(x=>x.en)))],sel=this.sel&&done.includes(this.sel)?this.sel:done[0];
