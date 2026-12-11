@@ -10,7 +10,7 @@ const CLEAN={favs:a=>arr(a).map(x=>str(x,60)).filter(x=>EX.some(e=>e.id===x)),
 const REASON={fav:'سجّل دخولك عشان تحفظ المفضلة · Sign in to save your favorites',workout:'سجّل دخولك عشان تعمل جداولك وتحفظها · Sign in to create and save your workouts',backup:'سجّل دخولك الأول · Sign in first'};
 
 /* إعدادات EmailJS: حط القيم من حسابك على emailjs.com */
-const MAIL={service:'service_58ykbse',template:'template_47dzces',key:'tAz2PpQzpE-pzEqZ1'};
+const MAIL={service:'service_58ykbse',template:'template_u23ypau',key:'tAz2PpQzpE-pzEqZ1'};
 
 const Auth={pending:null,otp:null,
   async sendOtp(email){email=this.cleanEmail(email);const u=this.users()[email];
