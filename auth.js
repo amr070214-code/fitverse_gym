@@ -1,5 +1,5 @@
 /* auth.js — حسابات محلية على جهاز الزائر + استرجاع بكود + نسخة احتياطية.
-   مهم: الحسابات والبيانات محفوظة في متصفح الزائر نفسه (مفيش سيرفر)، فمش بتتزامن بين الأجهزة ومش بترسل إيميلات.
+   مهم: الحسابات والبيانات محفوظة في متصفح الزائر نفسه (مفيش سيرفر)، فمش بتتزامن بين الأجهزة والإيميل بيتبعت بس لكود استرجاع كلمة السر (EmailJS).
    كلمات المرور متشفّرة (PBKDF2 + salt). لحسابات حقيقية عبر الأجهزة محتاج Backend (Firebase / Supabase). */
 const num=(v,d=0)=>Number.isFinite(+v)?+v:d,str=(v,n=80)=>String(v??'').slice(0,n),arr=a=>Array.isArray(a)?a:[];
 const b64=u=>btoa(String.fromCharCode(...u)),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -9,7 +9,24 @@ const CLEAN={favs:a=>arr(a).map(x=>str(x,60)).filter(x=>EX.some(e=>e.id===x)),
   logs:a=>arr(a).slice(-1000).map(l=>({date:isNaN(new Date(l.date))?new Date().toISOString():new Date(l.date).toISOString(),plan:str(l.plan,60),day:str(l.day,40),min:num(l.min,30),items:arr(l.items).slice(0,60).filter(i=>byName(str(i.en))).map(i=>({en:str(i.en),sets:num(i.sets),reps:num(i.reps),weight:num(i.weight)}))}))};
 const REASON={fav:'سجّل دخولك عشان تحفظ المفضلة · Sign in to save your favorites',workout:'سجّل دخولك عشان تعمل جداولك وتحفظها · Sign in to create and save your workouts',backup:'سجّل دخولك الأول · Sign in first'};
 
-const Auth={pending:null,
+/* إعدادات EmailJS: حط القيم من حسابك على emailjs.com */
+const MAIL={service:'service_58ykbse',template:'template_47dzces',key:'tAz2PpQzpE-pzEqZ1'};
+
+const Auth={pending:null,otp:null,
+  async sendOtp(email){email=this.cleanEmail(email);const u=this.users()[email];
+    if(!u)throw Error('مفيش حساب بالبريد ده على الجهاز ده · No account with this email on this device');
+    if(MAIL.key.startsWith('YOUR_'))throw Error('خدمة الإيميل لسه مش متظبطة · Email service is not configured');
+    const wait=Math.ceil((DB.get('fv_otp_at',0)+60000-Date.now())/1000);if(wait>0)throw Error(`استنى ${wait} ثانية · Wait ${wait}s`);
+    const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0');
+    const r=await fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({service_id:MAIL.service,template_id:MAIL.template,user_id:MAIL.key,template_params:{to_email:email,name:u.name,code}})}).catch(()=>null);
+    if(!r?.ok)throw Error('الإيميل ما اتبعتش، حاول تاني · Could not send the email');
+    DB.set('fv_otp_at',Date.now());this.otp={email,code,exp:Date.now()+600000,tries:0}},
+  async resetOtp(code,pw,pw2){const o=this.otp;
+    if(!o||Date.now()>o.exp||o.tries>=5){this.otp=null;throw Error('الكود انتهى، اطلب كود جديد · Code expired, request a new one')}
+    this.checkPw(pw,pw2);if(!this.eq(String(code).trim(),o.code)){o.tries++;throw Error('الكود غلط · Wrong code')}
+    const U=this.users(),u=U[o.email],s=crypto.getRandomValues(new Uint8Array(16));u.salt=b64(s);u.hash=await this.hash(pw,s);
+    const nc=await this.rotateCode(u);DB.set('fv_users',U);this.clearFails(o.email);DB.set('fv_session',{email:o.email,name:u.name});this.otp=null;return nc},
   users:()=>DB.get('fv_users',{}),current:()=>DB.get('fv_session',null),email(){return this.current()?.email||'guest'},
   async hash(pw,salt){if(!window.crypto?.subtle)throw Error('افتح الموقع عبر https أو localhost · Open the site over https or localhost');
     const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
@@ -55,7 +72,9 @@ const Auth={pending:null,
     const V={
       login:`${tabs}${why}<form id="af">${f('aEmail','Email · البريد','email','username')}${f('aPw','Password · كلمة المرور','password','current-password')}<p class="err" id="aErr" role="alert"></p><button class="btn">Login · دخول</button><button type="button" class="linkbtn" data-m="forgot">Forgot password? · نسيت كلمة المرور؟</button></form>`,
       register:`${tabs}${why}<form id="af">${f('aName','Name · الاسم (اختياري)','text','name')}${f('aEmail','Email · البريد','email','username')}${f('aPw','Password · كلمة المرور (8+)','password','new-password')}${f('aPw2','Confirm password · تأكيد كلمة المرور','password','new-password')}<p class="err" id="aErr" role="alert"></p><button class="btn">Create account · إنشاء الحساب</button><p class="mut">هتاخد كود استرجاع بعد الإنشاء، احتفظ بيه لو نسيت كلمة المرور.</p></form>`,
-      forgot:`<h3>Reset password · استرجاع كلمة المرور</h3><p class="mut">مفيش إيميل بيتبعت (الحساب على جهازك). أدخل بريدك والـ <b>Recovery code</b> اللي خدته وقت إنشاء الحساب.</p><form id="af">${f('aEmail','Email · البريد','email','username')}${f('aCode','Recovery code · كود الاسترجاع','text','off')}${f('aPw','New password · كلمة مرور جديدة','password','new-password')}${f('aPw2','Confirm · تأكيد','password','new-password')}<p class="err" id="aErr" role="alert"></p><button class="btn">Reset · استرجاع</button><button type="button" class="linkbtn" data-m="login">← Back to login · رجوع</button></form>
+      forgot:`<h3>Reset password · استرجاع كلمة المرور</h3><p class="mut">اكتب بريدك وهنبعتلك كود من 6 أرقام · We will email you a 6-digit code.</p><form id="af">${f('aEmail','Email · البريد','email','username')}<p class="err" id="aErr" role="alert"></p><button class="btn">Send code · ابعت الكود</button><button type="button" class="linkbtn" data-m="recovery">عندي Recovery code · Use recovery code</button><button type="button" class="linkbtn" data-m="login">← Back to login · رجوع</button></form>`,
+      verify:`<h3>📧 Check your email · راجع بريدك</h3><p class="mut">بعتنا كود على <b>${esc(this.otp?.email||'')}</b>. صالح 10 دقايق، وبص في الـ Spam كمان.</p><form id="af">${f('aOtp','Code · الكود','text','one-time-code')}${f('aPw','New password · كلمة مرور جديدة','password','new-password')}${f('aPw2','Confirm · تأكيد','password','new-password')}<p class="err" id="aErr" role="alert"></p><button class="btn">Reset · تغيير كلمة المرور</button><button type="button" class="linkbtn" data-m="forgot">إعادة الإرسال · Resend</button></form>`,
+      recovery:`<h3>Reset password · استرجاع كلمة المرور</h3><p class="mut">أدخل بريدك والـ <b>Recovery code</b> اللي خدته وقت إنشاء الحساب.</p><form id="af">${f('aEmail','Email · البريد','email','username')}${f('aCode','Recovery code · كود الاسترجاع','text','off')}${f('aPw','New password · كلمة مرور جديدة','password','new-password')}${f('aPw2','Confirm · تأكيد','password','new-password')}<p class="err" id="aErr" role="alert"></p><button class="btn">Reset · استرجاع</button><button type="button" class="linkbtn" data-m="login">← Back to login · رجوع</button></form>
         <details class="lost"><summary>ضاع الكود كمان؟ · Lost the code too?</summary><p class="mut">مفيش طريقة نفتح بيها الحساب القديم من غير الكود أو كلمة المرور. تقدر تمسح الحساب وبياناته من الجهاز ده وتبدأ من جديد.</p><label>Email · البريد<input id="aLost" type="email" autocomplete="off" maxlength="120"></label><button type="button" class="btn ghost danger" data-act="lost">🗑 امسح الحساب وابدأ من جديد · Delete & start over</button></details>`,
       code:()=>`<h3>🔑 Recovery code · كود الاسترجاع</h3><p class="mut">احفظ الكود ده في مكان آمن. هو الطريقة الوحيدة لتغيير كلمة المرور لو نسيتها. مش هيظهر تاني.</p><div class="codebox" id="aCode" dir="ltr">${esc(code)}</div><div class="bar"><button type="button" class="btn sm ghost" data-act="copy">Copy · نسخ</button><button type="button" class="btn sm ghost" data-act="dl">Download · تنزيل</button></div><label class="chk"><input type="checkbox" id="aSaved"> حفظت الكود · I saved it</label><button class="btn" id="aCont" data-act="cont" disabled>Continue · متابعة</button>`,
       profile:()=>`<h3>👤 ${esc(s.name)}</h3><p class="mut">${esc(s.email)}</p><form id="af">${f('aName','Name · الاسم','text','name',s.name)}<button class="btn sm">Save name · حفظ</button></form><hr>${f('aPw','Password · كلمة المرور (للعمليات الحساسة)','password','current-password')}<p class="err" id="aErr" role="alert"></p>
@@ -65,7 +84,9 @@ const Auth={pending:null,
     try{const m=this.mode;
       if(m==='login'){await this.login(q('aEmail'),q('aPw'));this.done('أهلاً بيك · Welcome back')}
       else if(m==='register'){const c=await this.register(q('aName'),q('aEmail'),q('aPw'),q('aPw2'));this.renderNav();this.open('code',null,c)}
-      else if(m==='forgot'){const c=await this.reset(q('aEmail'),q('aCode'),q('aPw'),q('aPw2'));this.renderNav();this.open('code',null,c)}
+      else if(m==='forgot'){await this.sendOtp(q('aEmail'));this.open('verify')}
+      else if(m==='verify'){const c=await this.resetOtp(q('aOtp'),q('aPw'),q('aPw2'));this.renderNav();this.open('code',null,c)}
+      else if(m==='recovery'){const c=await this.reset(q('aEmail'),q('aCode'),q('aPw'),q('aPw2'));this.renderNav();this.open('code',null,c)}
       else if(m==='profile'){this.rename(q('aName'));this.open('profile');toast('اتحفظ · Saved')}
     }catch(e){err(e.message)}finally{if(btn&&btn.isConnected){btn.disabled=false;btn.textContent=label}}},
   async act(a){const err=m=>{const el=$('#aErr');if(el)el.textContent=m};
